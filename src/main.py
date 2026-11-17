@@ -16,12 +16,36 @@ class Main:
 
         screen = self.screen
         game = self.game
+        board = self.game.board
+        dragger = self.game.dragger
 
         while True:
             game.show_bg(screen)
+            game.show_pieces(screen)
 
             for event in pygame.event.get():
-                if event.type == pygame.QUIT:
+
+                # Click
+                if event.type == pygame.MOUSEBUTTONDOWN:
+                    dragger.update_mouse(event.pos)
+
+                    clicked_row = dragger.mouseY // SQSIZE
+                    clicked_col = dragger.mouseX // SQSIZE
+
+                    if board.squares[clicked_row][clicked_col].has_piece():
+                        piece = board.squares[clicked_row][clicked_col].piece
+                        dragger.save_initial(event.pos)
+
+                # Mouse Motion
+                elif event.type == pygame.MOUSEMOTION:
+                    pass
+
+                # Click Release
+                elif event.type == pygame.MOUSEBUTTONUP:
+                    pass
+
+                # Quit App
+                elif event.type == pygame.QUIT:
                     pygame.quit()
                     sys.exit()
 
