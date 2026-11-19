@@ -7,10 +7,27 @@ class Board:
 
     def __init__(self):
         self.squares = [[0, 0, 0, 0, 0, 0, 0, 0,] for col in range(COLS)]
+        self.last_move = None
 
         self._create()
         self._add_pieces('white')
         self._add_pieces('black')
+
+    def move(self, piece, move):
+        initial = move.initial
+        final = move.final
+
+        self.squares[initial.row][initial.col].piece = None
+        self.squares[final.row][final.col].piece = piece
+
+        piece.moved = True
+
+        piece.clear_moves()
+
+        self.last_move = move
+
+    def valid_move(self, piece, move):
+        return move in piece.moves
 
     def calc_moves(self, piece, row, col):
 
@@ -67,6 +84,61 @@ class Board:
 
                         piece.add_move(move)
 
+        def straightline_moves(incrs):
+            for incr in incrs:
+                row_incr, col_incr = incr
+                possible_move_row = row + row_incr
+                possible_move_col = col + col_incr
+
+                while True:
+                    if Square.in_range(possible_move_row, possible_move_col):
+
+                        initial = Square(row, col)
+                        final = Square(possible_move_row, possible_move_col)
+
+                        move = Move(initial, final)
+
+                        if self.squares[possible_move_row][possible_move_col].isempty():
+                            piece.add_move(move)
+
+                        if self.squares[possible_move_row][possible_move_col].has_enemy_piece(piece.color):
+                            piece.add_move(move)
+                            break
+
+                        if self.squares[possible_move_row][possible_move_col].has_team_piece(piece.color):
+                            break
+
+                    else: break
+
+                    possible_move_row = possible_move_row + row_incr
+                    possible_move_col = possible_move_col + col_incr
+
+        def king_moves():
+            adjs = [
+                (row-1, col),
+                (row-1, col+1),
+                (row, col+1),
+                (row, col-1),
+                (row+1, col+1),
+                (row+1, col),
+                (row+1, col-1),
+                (row-1, col-1),
+            ]
+
+            for possible_move in adjs:
+                possible_move_row, possible_move_col = possible_move
+
+                if Square.in_range(possible_move_row, possible_move_col):
+                    if self.squares[possible_move_row][possible_move_col].isempty_or_enemy(piece.color):
+                        initial = Square(row, col)
+                        final = Square(possible_move_row, possible_move_col)
+                        
+                        move = Move(initial, final)
+                        
+                        piece.add_move(move)
+                        
+
+
         if isinstance(piece, Pawn):
             pawn_moves()
 
@@ -74,16 +146,35 @@ class Board:
             knight_moves()
 
         elif isinstance(piece, Bishop):
-            pass
+            straightline_moves([
+                (-1, 1),
+                (-1, -1),
+                (1, 1),
+                (1, -1)
+            ])
         
         elif isinstance(piece, Rook):
-            pass
+            straightline_moves([
+                (-1, 0),
+                (0, 1),
+                (1, 0),
+                (0, -1)
+            ])
 
         elif isinstance(piece, Queen):
-            pass
+            straightline_moves([
+                (-1, 1),
+                (-1, -1),
+                (1, 1),
+                (1, -1),
+                (-1, 0),
+                (0, 1),
+                (1, 0),
+                (0, -1)
+            ])
 
         elif isinstance(piece, King):
-            pass
+            king_moves()
 
     def _create(self):
         for row in range(ROWS):
