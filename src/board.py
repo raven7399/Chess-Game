@@ -47,9 +47,22 @@ class Board:
         return abs(initial.col - final.col) == 2
 
     def in_check(self, piece, move):
+        temp_piece = copy.deepcopy(piece)
         temp_board = copy.deepcopy(self)
+        temp_board.move(temp_piece, move)
 
-    def calc_moves(self, piece, row, col):
+        for row in range(ROWS):
+            for col in range(COLS):
+                if temp_board.squares[row][col].has_enemy_piece(piece.color):
+                    p = temp_board.squares[row][col].piece
+                    temp_board.calc_moves(p, row, col, bool=False)
+                    for m in p.moves:
+                        if isinstance(m.final.piece, King):
+                            return True
+
+        return False
+
+    def calc_moves(self, piece, row, col, bool=True):
 
         def pawn_moves():
             steps = 1 if piece.moved else 2
@@ -63,7 +76,12 @@ class Board:
                         final = Square(possible_move_row, col)
 
                         move = Move(initial, final)
-                        piece.add_move(move)
+
+                        if bool:
+                            if not self.in_check(piece, move):
+                                piece.add_move(move)
+                        else:
+                            piece.add_move(move)
                     else:
                         break
                 else:
@@ -80,7 +98,11 @@ class Board:
 
                         move = Move(initial, final)
 
-                        piece.add_move(move)
+                        if bool:
+                            if not self.in_check(piece, move):
+                                piece.add_move(move)
+                        else:
+                            piece.add_move(move)
 
         def knight_moves():
             possible_moves = [
@@ -105,7 +127,12 @@ class Board:
 
                         move = Move(initial, final)
 
-                        piece.add_move(move)
+                        if bool:
+                            if not self.in_check(piece, move):
+                                piece.add_move(move)
+                            else: break
+                        else:
+                            piece.add_move(move)
 
         def straightline_moves(incrs):
             for incr in incrs:
@@ -123,10 +150,18 @@ class Board:
                         move = Move(initial, final)
 
                         if self.squares[possible_move_row][possible_move_col].isempty():
-                            piece.add_move(move)
+                            if bool:
+                                if not self.in_check(piece, move):
+                                    piece.add_move(move)
+                            else:
+                                piece.add_move(move)
 
                         elif self.squares[possible_move_row][possible_move_col].has_enemy_piece(piece.color):
-                            piece.add_move(move)
+                            if bool:
+                                if not self.in_check(piece, move):
+                                    piece.add_move(move)
+                            else:
+                                piece.add_move(move)
                             break
 
                         elif self.squares[possible_move_row][possible_move_col].has_team_piece(piece.color):
@@ -159,7 +194,12 @@ class Board:
                         
                         move = Move(initial, final)
                         
-                        piece.add_move(move)
+                        if bool:
+                            if not self.in_check(piece, move):
+                                piece.add_move(move)
+                            else: break
+                        else:
+                            piece.add_move(move)
 
             if not piece.moved:
                 left_rook = self.squares[row][0].piece
@@ -174,13 +214,19 @@ class Board:
 
                                 initial = Square(row, 0)
                                 final = Square(row, 3)
-                                move = Move(initial, final)
-                                left_rook.add_move(move)
+                                moveR = Move(initial, final)
 
                                 initial = Square(row, col)
                                 final = Square(row, 2)
-                                move = Move(initial, final)
-                                piece.add_move(move)
+                                moveK = Move(initial, final)
+
+                                if bool:
+                                    if not self.in_check(piece, moveK) and not self.in_check(left_rook, moveR):
+                                        piece.add_move(moveK)
+                                        left_rook.add_move(moveR)
+                                else:
+                                    piece.add_move(moveK)
+                                    left_rook.add_move(moveR)
 
                 right_rook = self.squares[row][7].piece
                 if isinstance(right_rook, Rook):
@@ -194,13 +240,19 @@ class Board:
                 
                                 initial = Square(row, 7)
                                 final = Square(row, 5)
-                                move = Move(initial, final)
-                                right_rook.add_move(move)
+                                moveR = Move(initial, final)
                 
                                 initial = Square(row, col)
                                 final = Square(row, 6)
-                                move = Move(initial, final)
-                                piece.add_move(move)
+                                moveK = Move(initial, final)
+
+                                if bool:
+                                    if not self.in_check(piece, moveK) and not self.in_check(right_rook, moveR):
+                                        piece.add_move(moveK)
+                                        left_rook.add_move(moveR)
+                                else:
+                                    piece.add_move(moveK)
+                                    left_rook.add_move(moveR)
                         
 
         if isinstance(piece, Pawn):
