@@ -86,6 +86,8 @@ class Main:
 
                             board.move(dragger.piece, move)
 
+                            board.set_true_en_passant(dragger.piece)
+
                             game.play_sound(captured)
 
                             game.show_bg(screen)
